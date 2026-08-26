@@ -44,7 +44,65 @@ node --test
 
 You should see a final result showing that all tests passed.
 
-## Put this project on GitHub
+## GitHub connection and saving your work
+
+This copy of the project is already connected to its GitHub home:
+
+[github.com/YVHeda/hermes_options_platform](https://github.com/YVHeda/hermes_options_platform)
+
+In plain language: the files on your computer are linked to that online repository. You do **not** need to run `git init` or add the GitHub address again.
+
+### Save your changes to GitHub
+
+Whenever you or a developer changes the project, use these steps to make an online backup:
+
+1. Open PowerShell in the project folder.
+2. Run the following commands one at a time:
+
+   ```powershell
+   git add .
+   git commit -m "Describe what changed"
+   git push
+   ```
+
+3. Replace `Describe what changed` with a short note, such as `Improve options chain filters`.
+4. If GitHub opens a sign-in page, sign in to your GitHub account and return to PowerShell.
+5. Refresh the repository page in your browser. Your latest changes should be visible there.
+
+If PowerShell says there is nothing to commit, that simply means no project files have changed since the last save.
+
+### Get changes made on GitHub or another computer
+
+Before starting work on a different computer—or after editing files directly on GitHub—open PowerShell in the project folder and run:
+
+```powershell
+git pull
+```
+
+This downloads the latest saved version from GitHub. Do this before making local changes whenever possible; it helps prevent conflicts between two versions of the same file.
+
+### Check whether GitHub is connected
+
+You can confirm the connection at any time with:
+
+```powershell
+git remote -v
+```
+
+You should see the repository address `https://github.com/YVHeda/hermes_options_platform.git` twice: once for downloading and once for uploading.
+
+### If Git asks who you are
+
+This can happen the first time you save a change from a new computer. Enter the following commands, replacing the example details with your own name and the email address linked to your GitHub account:
+
+```powershell
+git config --global user.name "Your Name"
+git config --global user.email "you@example.com"
+```
+
+Then repeat the save steps above.
+
+## Create a new GitHub connection (only if needed)
 
 GitHub is an online home for project files. The steps below create your own copy there so it can be backed up, shared, or moved to another computer.
 
