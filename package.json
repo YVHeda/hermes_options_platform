@@ -1,0 +1,14 @@
+{
+  "name": "options-research-platform",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Extensible options valuation and research platform",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

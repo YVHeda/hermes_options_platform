@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Transparent options valuation and research" />
+    <title>Atlas Options Research</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="Atlas Options Research home"><span class="brand-mark">A</span>Atlas <em>Options Research</em></a>
+      <div class="live-indicator" id="data-status"><span></span> Awaiting market data</div>
+      <p class="top-note">Research, not trade advice</p>
+    </header>
+
+    <main id="top">
+      <section class="intro">
+        <div>
+          <p class="eyebrow">TRANSPARENT VALUATION WORKBENCH</p>
+          <h1>Put the market price<br />in context.</h1>
+          <p class="lede">Compare a listed option with visible model assumptions, quote quality, volatility evidence, and the reasons an estimate may be wrong.</p>
+        </div>
+        <div class="search-card">
+          <label for="ticker">Research a listed US option</label>
+          <form id="search-form">
+            <input id="ticker" name="ticker" autocomplete="off" maxlength="15" placeholder="Ticker, e.g. AAPL" aria-label="Ticker symbol" />
+            <button type="submit">Load chain <span>→</span></button>
+          </form>
+          <p class="microcopy">Live quotes are fetched on request. Missing data is shown as unavailable—not estimated.</p>
+        </div>
+      </section>
+
+      <div id="notice" class="notice info">Enter a ticker to load its latest listed option chain. Values shown after selection are model estimates, not recommendations.</div>
+
+      <section class="market-strip disabled-until-data" id="market-strip">
+        <div class="instrument"><span class="label">UNDERLYING</span><strong id="underlying-symbol">—</strong><span id="company-name">No security loaded</span></div>
+        <div><span class="label">LAST PRICE</span><strong id="underlying-price">—</strong></div>
+        <div><span class="label">EXPIRATION</span><select id="expiration-select" disabled aria-label="Option expiration"><option>Load a ticker first</option></select></div>
+        <div><span class="label">CHAIN DATA</span><strong id="chain-timestamp">—</strong><span id="chain-source">—</span></div>
+      </section>
+
+      <section class="workspace">
+        <section class="chain-section panel" aria-labelledby="chain-title">
+          <div class="panel-head chain-head">
+            <div><p class="eyebrow">MARKET STRUCTURE</p><h2 id="chain-title">Options chain</h2></div>
+            <div class="chain-controls">
+              <div class="segmented" role="group" aria-label="Option type">
+                <button class="seg active" data-type="call">Calls</button><button class="seg" data-type="put">Puts</button>
+              </div>
+              <label class="field-label">Filter strike <input id="strike-filter" type="search" inputmode="decimal" placeholder="Any" /></label>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="chain-table">
+              <thead><tr>
+                <th data-sort="strike">Strike</th><th data-sort="bid">Bid</th><th data-sort="ask">Ask</th><th data-sort="mid">Mid</th><th data-sort="last">Last</th><th data-sort="volume">Vol.</th><th data-sort="openInterest">OI</th><th data-sort="impliedVolatility">IV</th><th data-sort="delta">Δ</th><th>Quote</th>
+              </tr></thead>
+              <tbody><tr class="empty-row"><td colspan="10">Load a ticker to view available contracts.</td></tr></tbody>
+            </table>
+          </div>
+          <footer class="chain-foot"><span>Click a contract to evaluate it. The table displays provider quotes; the analysis below is calculated on the server.</span><span id="chain-count">0 contracts</span></footer>
+        </section>
+
+        <aside class="selection-card panel" id="selection-card">
+          <div class="panel-head"><div><p class="eyebrow">SELECTED CONTRACT</p><h2 id="selected-name">No option selected</h2></div><span id="option-badge" class="pill neutral">Awaiting data</span></div>
+          <div id="selected-details" class="key-grid muted-empty">Select a row in the option chain to see its quote, liquidity, and valuation inputs.</div>
+          <div class="selection-actions"><button id="analyze-button" class="primary" disabled>Analyze contract <span>→</span></button></div>
+        </aside>
+      </section>
+
+      <section id="analysis-section" class="analysis hidden" aria-live="polite">
+        <div class="analysis-heading">
+          <div><p class="eyebrow">MODEL-IMPLIED VALUE</p><h2>A range, not a promise.</h2></div>
+          <div class="data-stamp" id="analysis-timestamp"></div>
+        </div>
+        <section class="valuation-hero panel">
+          <div class="classification">
+            <span class="label">VALUATION CLASSIFICATION</span>
+            <h3 id="classification">—</h3>
+            <p id="classification-copy">—</p>
+          </div>
+          <div class="hero-number"><span class="label">MARKET PRICE</span><strong id="market-price">—</strong><span id="price-method">—</span></div>
+          <div class="hero-number"><span class="label">CONSENSUS ESTIMATED VALUE</span><strong id="fair-value">—</strong><span id="model-range">—</span></div>
+          <div class="hero-number emphasis"><span class="label">ESTIMATED DIFFERENCE</span><strong id="mispricing">—</strong><span id="mispricing-amount">—</span></div>
+          <div class="confidence-block"><span class="label">ESTIMATE CONFIDENCE</span><strong><span id="confidence-score">—</span><small>/100</small></strong><div class="meter"><i id="confidence-meter"></i></div><span id="confidence-note">Data quality, liquidity & model agreement</span></div>
+        </section>
+
+        <section class="analysis-grid">
+          <article class="panel model-card">
+            <div class="panel-head"><div><p class="eyebrow">MODEL COMPARISON</p><h2>Estimated values</h2></div><span class="pill blue">Two independent models</span></div>
+            <div id="model-list" class="model-list"></div>
+            <p class="panel-foot">Black–Scholes assumes European exercise. The CRR tree permits American exercise; neither is a guarantee of executable value.</p>
+          </article>
+          <article class="panel liquidity-card">
+            <div class="panel-head"><div><p class="eyebrow">QUOTE QUALITY</p><h2>Liquidity & activity</h2></div><span id="liquidity-pill" class="pill neutral">—</span></div>
+            <div id="liquidity-grid" class="metric-grid"></div>
+            <ul id="liquidity-warnings" class="warning-list"></ul>
+          </article>
+          <article class="panel volatility-card">
+            <div class="panel-head"><div><p class="eyebrow">VOLATILITY CONTEXT</p><h2>Implied vs. realized</h2></div><span id="iv-premium" class="pill neutral">—</span></div>
+            <div id="volatility-grid" class="vol-grid"></div>
+            <p class="panel-foot">Realized volatility uses daily closes and annualizes observed variation. IV is the chain-provided input used by both models.</p>
+          </article>
+        </section>
+
+        <section class="analysis-grid lower-grid">
+          <article class="panel greeks-card">
+            <div class="panel-head"><div><p class="eyebrow">SENSITIVITIES</p><h2>Greeks</h2></div><span class="pill blue">Per listed contract</span></div>
+            <div id="greeks-grid" class="greeks-grid"></div>
+          </article>
+          <article class="panel payoff-card">
+            <div class="panel-head"><div><p class="eyebrow">EXPIRY PAYOFF</p><h2>Risk & break-even</h2></div><span id="probability-itm" class="pill neutral">— ITM probability</span></div>
+            <div class="payoff-layout"><svg id="payoff-chart" viewBox="0 0 540 230" role="img" aria-label="Option payoff at expiration"></svg><div id="probability-grid" class="prob-grid"></div></div>
+          </article>
+        </section>
+
+        <section class="scenario-section panel">
+          <div class="panel-head"><div><p class="eyebrow">WHAT-IF ANALYSIS</p><h2>Test your assumptions</h2></div><span class="pill neutral">Black–Scholes scenario</span></div>
+          <div class="scenario-controls">
+            <label>Underlying move <output id="spot-change-output">0%</output><input id="spot-change" type="range" min="-20" max="20" value="0" step="1" /></label>
+            <label>Volatility change <output id="vol-change-output">0 pts</output><input id="vol-change" type="range" min="-20" max="20" value="0" step="1" /></label>
+            <label>Days remaining <output id="days-output">—</output><input id="days-slider" type="range" min="1" max="365" value="30" step="1" /></label>
+          </div>
+          <div id="live-scenario" class="scenario-result"></div>
+          <div class="scenario-table-wrap"><table><thead><tr><th>Framework</th><th>Underlying</th><th>Volatility</th><th>Time</th><th>Model value</th><th>Potential P/L vs market</th></tr></thead><tbody id="scenario-table"></tbody></table></div>
+        </section>
+
+        <section class="details-grid">
+          <article class="panel assumptions-card"><div class="panel-head"><div><p class="eyebrow">TRANSPARENT INPUTS</p><h2>Model assumptions</h2></div></div><div id="assumption-list" class="assumption-list"></div></article>
+          <article class="panel fundamentals-card"><div class="panel-head"><div><p class="eyebrow">UNDERLYING RESEARCH</p><h2>Fundamentals & events</h2></div><span id="event-pill" class="pill neutral">—</span></div><div id="fundamentals-list" class="fundamentals-list"><p class="empty-copy">Fundamental data will load when analysis runs.</p></div></article>
+          <article class="panel summary-card"><div class="panel-head"><div><p class="eyebrow">RESEARCH SUMMARY</p><h2>What to take away</h2></div></div><div id="summary-text" class="summary-text"></div></article>
+        </section>
+
+        <section class="warning-banner"><span class="warning-icon">!</span><div><strong>Important limitations</strong><ul id="global-warnings"></ul></div></section>
+      </section>
+    </main>
+    <footer><span>Atlas Options Research · Phase 1 foundation</span><span>Model output is informational; verify live quotes and suitability independently.</span></footer>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,66 @@
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { config } from './config.js';
+import { CboeDelayedProvider } from './data/providers/cboe-delayed.js';
+import { MarketDataService } from './data/market-data-service.js';
+import { createAnalysis } from './services/analysis-service.js';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const publicDir = join(root, 'public');
+const data = new MarketDataService(new CboeDelayedProvider(), config.cache.ttlMs);
+const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
+
+function send(res, status, body, contentType = 'application/json; charset=utf-8') {
+  res.writeHead(status, { 'Content-Type': contentType, 'Cache-Control': 'no-store' });
+  res.end(Buffer.isBuffer(body) || typeof body === 'string' ? body : JSON.stringify(body));
+}
+
+async function jsonBody(req) {
+  let body = '';
+  for await (const chunk of req) { body += chunk; if (body.length > 1_000_000) throw new Error('Request body is too large.'); }
+  return body ? JSON.parse(body) : {};
+}
+
+function tickerFrom(pathname, prefix) {
+  const ticker = decodeURIComponent(pathname.slice(prefix.length)).toUpperCase();
+  if (!/^[A-Z0-9.\-^=]{1,15}$/.test(ticker)) throw new Error('Ticker format is invalid.');
+  return ticker;
+}
+
+const server = createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, `http://${req.headers.host}`);
+    if (req.method === 'GET' && url.pathname.startsWith('/api/options/')) {
+      const ticker = tickerFrom(url.pathname, '/api/options/');
+      const expiration = url.searchParams.get('expiration');
+      return send(res, 200, await data.optionChain(ticker, expiration || undefined));
+    }
+    if (req.method === 'GET' && url.pathname.startsWith('/api/fundamentals/')) {
+      const ticker = tickerFrom(url.pathname, '/api/fundamentals/');
+      return send(res, 200, await data.fundamentals(ticker));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/analysis') {
+      const body = await jsonBody(req);
+      const ticker = String(body.option?.ticker || '').toUpperCase();
+      const [history, fundamentals] = await Promise.all([
+        data.priceHistory(ticker).catch(() => ({ prices: [], historyError: 'Historical prices were unavailable.' })),
+        data.fundamentals(ticker).catch(() => ({ fundamentals: null, fundamentalsError: 'Fundamentals were unavailable.' })),
+      ]);
+      const result = createAnalysis({ ...body, prices: history.prices, fundamentals: fundamentals.fundamentals });
+      return send(res, 200, { ...result, dataQuality: { source: data.provider.name, quoteTimestamp: body.quoteTimestamp || null, historyError: history.historyError || null, fundamentalsError: fundamentals.fundamentalsError || null } });
+    }
+    const requested = url.pathname === '/' ? 'index.html' : url.pathname.replace(/^\//, '');
+    const file = normalize(join(publicDir, requested));
+    if (!file.startsWith(publicDir)) return send(res, 403, { error: 'Forbidden' });
+    const content = await readFile(file);
+    return send(res, 200, content, mime[extname(file)] || 'application/octet-stream');
+  } catch (error) {
+    const status = /invalid|too large/i.test(error.message) ? 400 : 502;
+    return send(res, status, { error: error.message, guidance: 'No synthetic data has been substituted. Check the symbol, market availability, and provider connection.' });
+  }
+});
+
+const port = Number(process.env.PORT || 3000);
+server.listen(port, () => console.log(`Options Research Platform running at http://localhost:${port}`));
