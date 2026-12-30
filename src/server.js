@@ -11,7 +11,7 @@ import { createAnalysis } from './services/analysis-service.js';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const publicDir = join(root, 'public');
 const data = new MarketDataService(new CboeDelayedProvider(), config.cache.ttlMs);
-const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
+const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
 
 function send(res, status, body, contentType = 'application/json; charset=utf-8') {
   res.writeHead(status, { 'Content-Type': contentType, 'Cache-Control': 'no-store' });

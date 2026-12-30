@@ -3,140 +3,200 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Transparent options valuation and research" />
-    <title>Atlas Options Research</title>
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="Compare an option's market price with an estimate based on how much the stock has moved" />
+    <title>Atlas options research</title>
+    <link rel="icon" href="data:," />
+    <link rel="preload" href="/fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
     <header class="topbar">
-      <a class="brand" href="#top" aria-label="Atlas Options Research home"><span class="brand-mark">A</span>Atlas <em>Options Research</em></a>
-      <div class="live-indicator" id="data-status"><span></span> Awaiting market data</div>
-      <p class="top-note">Research, not trade advice</p>
+      <a class="brand" href="/">Atlas</a>
+      <form id="search-form" class="search" role="search">
+        <label for="ticker">Ticker</label>
+        <input id="ticker" name="ticker" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="15" placeholder="AAPL" />
+        <button type="submit">Load options</button>
+      </form>
+      <p id="data-status" class="data-status">Research only, not trade advice</p>
     </header>
 
-    <main id="top">
-      <section class="intro">
+    <main>
+      <p id="notice" class="notice hidden" role="status"></p>
+
+      <section id="welcome" class="welcome">
         <div>
-          <p class="eyebrow">TRANSPARENT VALUATION WORKBENCH</p>
-          <h1>Put the market price<br />in context.</h1>
-          <p class="lede">Compare a listed option with visible model assumptions, quote quality, volatility evidence, and the reasons an estimate may be wrong.</p>
+          <h1>Is this option priced high or low?</h1>
+          <p>Load a stock, then click any contract. You will see its market price next to an estimate based on how much the stock has actually moved.</p>
+          <p class="examples">Try one: <button type="button" data-example="AAPL">AAPL</button> <button type="button" data-example="SPY">SPY</button> <button type="button" data-example="SPX">SPX</button></p>
         </div>
-        <div class="search-card">
-          <label for="ticker">Research a listed US option</label>
-          <form id="search-form">
-            <input id="ticker" name="ticker" autocomplete="off" maxlength="15" placeholder="Ticker, e.g. AAPL" aria-label="Ticker symbol" />
-            <button type="submit">Load chain <span>→</span></button>
-          </form>
-          <p class="microcopy">Delayed quotes are fetched on request. Missing data is shown as unavailable, not estimated.</p>
-        </div>
+        <figure>
+          <div id="example-line" class="price-line"></div>
+          <figcaption>Example with made-up numbers. A wider gap means the market and the estimate disagree more.</figcaption>
+        </figure>
       </section>
 
-      <div id="notice" class="notice info">Enter a ticker to load its delayed listed option chain. Values shown after selection are model estimates, not recommendations.</div>
-
-      <section class="market-strip disabled-until-data" id="market-strip">
-        <div class="instrument"><span class="label">UNDERLYING</span><strong id="underlying-symbol">—</strong><span id="company-name">No security loaded</span></div>
-        <div><span class="label">DELAYED PRICE</span><strong id="underlying-price">—</strong></div>
-        <div><span class="label">EXPIRATION</span><select id="expiration-select" disabled aria-label="Option expiration"><option>Load a ticker first</option></select></div>
-        <div><span class="label">DELAYED QUOTES AS OF</span><strong id="chain-timestamp">—</strong><span id="chain-time-note"></span><span id="chain-source">—</span></div>
-      </section>
-
-      <section class="workspace">
-        <section class="chain-section panel" aria-labelledby="chain-title">
-          <div class="panel-head chain-head">
-            <div><p class="eyebrow">MARKET STRUCTURE</p><h2 id="chain-title">Options chain</h2></div>
-            <div class="chain-controls">
-              <div class="segmented" role="group" aria-label="Option type">
-                <button class="seg active" data-type="call">Calls</button><button class="seg" data-type="put">Puts</button>
-              </div>
-              <label class="field-label">Filter strike <input id="strike-filter" type="search" inputmode="decimal" placeholder="Any" /></label>
+      <div id="workspace" class="workspace hidden">
+        <section id="chain" class="chain sheet" aria-labelledby="underlying-symbol">
+          <div class="instrument">
+            <div>
+              <h2><span id="underlying-symbol"></span> <span id="underlying-price" class="num"></span></h2>
+              <p id="company-name" class="quiet"></p>
+            </div>
+            <div class="field">
+              <label for="expiration-select">Expires</label>
+              <select id="expiration-select"></select>
             </div>
           </div>
-          <div class="table-wrap">
+          <div class="chain-controls">
+            <div class="switch" role="group" aria-label="Option type">
+              <button type="button" data-type="call" aria-pressed="true">Calls</button>
+              <button type="button" data-type="put" aria-pressed="false">Puts</button>
+            </div>
+            <div class="field inline">
+              <label for="strike-filter">Find strike</label>
+              <input id="strike-filter" type="search" inputmode="decimal" autocomplete="off" />
+            </div>
+          </div>
+          <div id="chain-scroll" class="table-scroll">
             <table id="chain-table">
-              <thead><tr>
-                <th data-sort="strike">Strike</th><th data-sort="bid">Bid</th><th data-sort="ask">Ask</th><th data-sort="mid">Mid</th><th data-sort="last">Last</th><th data-sort="volume">Vol.</th><th data-sort="openInterest">OI</th><th data-sort="impliedVolatility">IV</th><th data-sort="delta">Δ</th><th>Last traded</th>
-              </tr></thead>
-              <tbody><tr class="empty-row"><td colspan="10">Load a ticker to view available contracts.</td></tr></tbody>
+              <thead>
+                <tr>
+                  <th data-sort="strike" aria-sort="ascending"><button type="button">Strike</button></th>
+                  <th data-sort="bid"><button type="button">Bid</button></th>
+                  <th data-sort="ask"><button type="button">Ask</button></th>
+                  <th data-sort="delta"><button type="button">Delta</button></th>
+                  <th data-sort="impliedVolatility"><button type="button">Implied vol.</button></th>
+                  <th data-sort="volume"><button type="button">Volume</button></th>
+                  <th data-sort="openInterest"><button type="button">Open int.</button></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
             </table>
           </div>
-          <footer class="chain-foot"><span>Click a contract to evaluate it. The table displays delayed provider quotes and an approximate delta; the analysis below is calculated on the server.</span><span id="chain-count">0 contracts</span></footer>
+          <p id="chain-count" class="chain-note"></p>
+          <details class="glossary">
+            <summary>What the columns mean</summary>
+            <dl>
+              <div><dt>Strike</dt><dd>The price at which the option lets you buy (call) or sell (put) the stock.</dd></div>
+              <div><dt>Bid and ask</dt><dd>What buyers are offering and what sellers want, per share.</dd></div>
+              <div><dt>Delta</dt><dd>Roughly how much the option moves when the stock moves $1.</dd></div>
+              <div><dt>Implied volatility</dt><dd>How much movement the option's price assumes, as a yearly rate.</dd></div>
+              <div><dt>Volume</dt><dd>Contracts traded in the session.</dd></div>
+              <div><dt>Open interest</dt><dd>Contracts that exist and have not been closed.</dd></div>
+              <div><dt>Shaded rows</dt><dd>In the money: exercising now would be worth something.</dd></div>
+            </dl>
+          </details>
+          <p id="chain-time" class="chain-note"></p>
         </section>
 
-        <aside class="selection-card panel" id="selection-card">
-          <div class="panel-head"><div><p class="eyebrow">SELECTED CONTRACT</p><h2 id="selected-name">No option selected</h2></div><span id="option-badge" class="pill neutral">Awaiting data</span></div>
-          <div id="selected-details" class="key-grid muted-empty">Select a row in the option chain to see its quote, liquidity, and valuation inputs.</div>
-          <div class="selection-actions"><button id="analyze-button" class="primary" disabled>Analyze contract <span>→</span></button></div>
-        </aside>
-      </section>
-
-      <section id="analysis-section" class="analysis hidden" aria-live="polite">
-        <div class="analysis-heading">
-          <div><p class="eyebrow">MODEL-IMPLIED VALUE</p><h2>A range, not a promise.</h2></div>
-          <div class="data-stamp" id="analysis-timestamp"></div>
-        </div>
-        <section class="valuation-hero panel">
-          <div class="classification">
-            <span class="label">VALUATION CLASSIFICATION</span>
-            <h3 id="classification">—</h3>
-            <p id="classification-copy">—</p>
+        <section id="answer" class="answer sheet" aria-labelledby="answer-title">
+          <div id="answer-empty" class="answer-empty">
+            <h2>Choose a contract</h2>
+            <p>Click any row in the table to compare its market price with the estimate.</p>
           </div>
-          <div class="hero-number"><span class="label">MARKET PRICE</span><strong id="market-price">—</strong><span id="price-method">—</span></div>
-          <div class="hero-number"><span class="label">ESTIMATED FAIR VALUE</span><strong id="fair-value">—</strong><span id="model-range">—</span></div>
-          <div class="hero-number emphasis"><span class="label">ESTIMATED DIFFERENCE</span><strong id="mispricing">—</strong><span id="mispricing-amount">—</span></div>
-          <div class="confidence-block"><span class="label">ESTIMATE CONFIDENCE</span><strong><span id="confidence-score">—</span><small>/100</small></strong><div class="meter"><i id="confidence-meter"></i></div><span id="confidence-note">Data quality, liquidity & volatility stability</span></div>
-        </section>
 
-        <section class="analysis-grid">
-          <article class="panel model-card">
-            <div class="panel-head"><div><p class="eyebrow">MODEL COMPARISON</p><h2>Estimated values</h2></div><span class="pill blue">Same inputs, two methods</span></div>
-            <div id="model-list" class="model-list"></div>
-            <p id="model-foot" class="panel-foot"></p>
-            <p class="panel-foot">Black–Scholes assumes European exercise. The CRR tree permits American exercise for American-style contracts; neither is a guarantee of executable value.</p>
-          </article>
-          <article class="panel liquidity-card">
-            <div class="panel-head"><div><p class="eyebrow">QUOTE QUALITY</p><h2>Liquidity & activity</h2></div><span id="liquidity-pill" class="pill neutral">—</span></div>
-            <div id="liquidity-grid" class="metric-grid"></div>
-            <ul id="liquidity-warnings" class="warning-list"></ul>
-          </article>
-          <article class="panel volatility-card">
-            <div class="panel-head"><div><p class="eyebrow">VOLATILITY CONTEXT</p><h2>Implied vs. realized</h2></div><span id="iv-premium" class="pill neutral">—</span></div>
-            <div id="volatility-grid" class="vol-grid"></div>
-            <p class="panel-foot">Realized volatility uses daily closes and annualizes observed variation. Fair value uses realized volatility. The option's own IV is used only for Greeks, probability, and scenarios.</p>
-          </article>
-        </section>
+          <div id="answer-body" class="hidden">
+            <a class="back" href="#chain">Back to the options table</a>
+            <header class="verdict">
+              <h2 id="answer-title" tabindex="-1"></h2>
+              <p id="verdict-headline" class="headline"></p>
+              <p id="verdict-detail"></p>
+              <div id="price-line" class="price-line"></div>
+              <div class="trust">
+                <p><strong>How far to trust this: <span id="confidence-score"></span> out of 100.</strong> <span id="confidence-note"></span></p>
+                <div class="meter" aria-hidden="true"><i id="confidence-meter"></i></div>
+                <div class="reasons">
+                  <div><h3>What supports it</h3><ul id="reasons-for"></ul></div>
+                  <div><h3>What weakens it</h3><ul id="reasons-against"></ul></div>
+                </div>
+              </div>
+              <div id="contract-warnings" class="caution"><h3>Check before relying on this</h3><ul></ul></div>
+            </header>
 
-        <section class="analysis-grid lower-grid">
-          <article class="panel greeks-card">
-            <div class="panel-head"><div><p class="eyebrow">SENSITIVITIES</p><h2>Greeks</h2></div><span class="pill blue">Per listed contract</span></div>
-            <div id="greeks-grid" class="greeks-grid"></div>
-          </article>
-          <article class="panel payoff-card">
-            <div class="panel-head"><div><p class="eyebrow">EXPIRY PAYOFF</p><h2>Risk & break-even</h2></div><span id="probability-itm" class="pill neutral">— ITM probability</span></div>
-            <div class="payoff-layout"><svg id="payoff-chart" viewBox="0 0 540 230" role="img" aria-label="Option payoff at expiration"></svg><p id="payoff-message" class="empty-copy payoff-message hidden">No payoff chart: this contract has no usable market price, so the cost, break-even, and maximum loss are unknown.</p><div id="probability-grid" class="prob-grid"></div></div>
-          </article>
-        </section>
+            <section aria-labelledby="payoff-title">
+              <h2 id="payoff-title">Profit and loss if you buy and hold to expiry</h2>
+              <dl id="payoff-facts" class="facts"></dl>
+              <div id="payoff-plot">
+                <svg id="payoff-chart" role="img" aria-labelledby="payoff-readout"></svg>
+                <label for="payoff-price"><span class="ticker-name"></span> price at expiry</label>
+                <input id="payoff-price" type="range" />
+                <p id="payoff-readout" class="readout" aria-live="polite"></p>
+              </div>
+              <p id="payoff-message" class="unavailable">No profit and loss chart: this contract has no usable market price, so its cost, break-even and maximum loss are unknown.</p>
+            </section>
 
-        <section class="scenario-section panel">
-          <div class="panel-head"><div><p class="eyebrow">WHAT-IF ANALYSIS</p><h2>Test your assumptions</h2></div><span id="scenario-model" class="pill neutral">—</span></div>
-          <div class="scenario-controls">
-            <label>Underlying move <output id="spot-change-output">0%</output><input id="spot-change" type="range" min="-20" max="20" value="0" step="1" /></label>
-            <label>Volatility change <output id="vol-change-output">0 pts</output><input id="vol-change" type="range" min="-20" max="20" value="0" step="1" /></label>
-            <label>Time remaining <output id="days-output">—</output><input id="days-slider" type="range" min="0" max="365" value="365" step="1" /></label>
+            <section aria-labelledby="whatif-title">
+              <h2 id="whatif-title">What if things change before expiry?</h2>
+              <div class="sliders">
+                <div><label for="spot-change"><span class="ticker-name"></span> price moves</label><output id="spot-change-output" for="spot-change"></output><input id="spot-change" type="range" min="-20" max="20" value="0" /></div>
+                <div><label for="vol-change">Volatility moves</label><output id="vol-change-output" for="vol-change"></output><input id="vol-change" type="range" min="-20" max="20" value="0" /></div>
+                <div><label for="days-slider">Time left</label><output id="days-output" for="days-slider"></output><input id="days-slider" type="range" min="0" max="365" value="365" /></div>
+              </div>
+              <p id="live-scenario" class="readout" aria-live="polite"></p>
+              <button id="reset-scenario" type="button" class="plain">Reset the sliders</button>
+              <h3>Three ready-made cases</h3>
+              <div class="table-scroll">
+                <table class="data">
+                  <thead><tr><th>Case</th><th><span class="ticker-name"></span> price</th><th>Implied vol.</th><th>Option value</th><th>Against market</th></tr></thead>
+                  <tbody id="scenario-table"></tbody>
+                </table>
+              </div>
+              <p id="scenario-note" class="quiet"></p>
+            </section>
+
+            <section aria-labelledby="quote-title">
+              <h2 id="quote-title">How good is the quote?</h2>
+              <p id="liquidity-copy"></p>
+              <dl id="liquidity-facts" class="facts"></dl>
+            </section>
+
+            <section aria-labelledby="vol-title">
+              <h2 id="vol-title">Movement the option assumes, against what happened</h2>
+              <p id="volatility-copy"></p>
+              <div id="volatility-chart" class="bars"></div>
+              <p class="quiet">All figures are yearly rates. Past movement is measured from daily closing prices and is not a forecast.</p>
+            </section>
+
+            <section aria-labelledby="greeks-title">
+              <h2 id="greeks-title">What moves this option's price</h2>
+              <p class="quiet">These are known as the Greeks. Each holds for small changes, with everything else unchanged.</p>
+              <dl id="greeks-list" class="greeks"></dl>
+            </section>
+
+            <section aria-labelledby="method-title">
+              <h2 id="method-title">How the estimate was made</h2>
+              <p id="model-foot"></p>
+              <div class="table-scroll">
+                <table class="data">
+                  <thead><tr><th>Model</th><th>Value</th></tr></thead>
+                  <tbody id="model-list"></tbody>
+                </table>
+              </div>
+              <h3>Inputs</h3>
+              <div class="table-scroll">
+                <table class="data inputs">
+                  <thead><tr><th>Input</th><th>Value</th><th>Where it came from</th></tr></thead>
+                  <tbody id="assumption-list"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section aria-labelledby="company-title">
+              <h2 id="company-title">About <span class="ticker-name"></span></h2>
+              <p id="earnings-copy"></p>
+              <div id="fundamentals-list"></div>
+            </section>
+
+            <footer class="limits">
+              <h2>Limits of this analysis</h2>
+              <ul id="global-warnings"></ul>
+              <p id="analysis-timestamp" class="quiet"></p>
+            </footer>
           </div>
-          <div id="live-scenario" class="scenario-result"></div>
-          <div class="scenario-table-wrap"><table><thead><tr><th>Framework</th><th>Underlying</th><th>Volatility</th><th>Time</th><th>Model value</th><th>Potential P/L vs market</th></tr></thead><tbody id="scenario-table"></tbody></table></div>
         </section>
-
-        <section class="details-grid">
-          <article class="panel assumptions-card"><div class="panel-head"><div><p class="eyebrow">TRANSPARENT INPUTS</p><h2>Model assumptions</h2></div></div><div id="assumption-list" class="assumption-list"></div></article>
-          <article class="panel fundamentals-card"><div class="panel-head"><div><p class="eyebrow">UNDERLYING RESEARCH</p><h2>Fundamentals & events</h2></div><span id="event-pill" class="pill neutral">—</span></div><div id="fundamentals-list" class="fundamentals-list"><p class="empty-copy">Fundamental data will load when analysis runs.</p></div></article>
-          <article class="panel summary-card"><div class="panel-head"><div><p class="eyebrow">RESEARCH SUMMARY</p><h2>What to take away</h2></div></div><div id="summary-text" class="summary-text"></div></article>
-        </section>
-
-        <section class="warning-banner"><span class="warning-icon">!</span><div><strong>Important limitations</strong><ul id="global-warnings"></ul></div></section>
-      </section>
+      </div>
     </main>
-    <footer><span>Atlas Options Research · Phase 1 foundation</span><span>Model output is informational; verify live quotes and suitability independently.</span></footer>
     <script type="module" src="/app.js"></script>
   </body>
 </html>

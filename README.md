@@ -26,7 +26,7 @@ Node.js is a small program that lets your computer run this application. It is f
 
 4. Wait until you see a message similar to `Options Research Platform running at http://localhost:3000`.
 5. Open your web browser and go to [http://localhost:3000](http://localhost:3000).
-6. Enter a US stock ticker (for example, `AAPL`), select an expiration date, and click a contract to analyze it.
+6. Enter a US stock ticker (for example, `AAPL`) and select **Load options**. Choose an expiration date, then click any row in the table. The analysis appears beside the table, or below it on a small screen.
 
 Keep the PowerShell window open while you use the application. To stop the application later, click that window and press **Ctrl + C**.
 
