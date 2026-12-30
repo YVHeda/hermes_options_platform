@@ -1,13 +1,22 @@
 import { config } from '../config.js';
 
-export function calculateConfidence({ consensus, liquidity, option, historicalVolatility, eventRisk }) {
+/** 1 when all lookbacks match, 0 when their range reaches their average, null with fewer than two. */
+function volatilityStability(historicalVolatility) {
+  const values = Object.values(historicalVolatility ?? {}).filter((value) => Number.isFinite(value) && value > 0);
+  if (values.length < 2) return null;
+  const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+  return Math.max(0, 1 - (Math.max(...values) - Math.min(...values)) / mean);
+}
+
+export function calculateConfidence({ liquidity, option, historicalVolatility, eventRisk, eventRiskStatus = 'unknown' }) {
   let score = 0;
   const reasons = { positive: [], caution: [] };
   const weights = config.confidence;
-  const agreement = consensus.dispersion === null ? 0 : Math.max(0, 1 - consensus.dispersion / 0.25);
-  score += weights.modelAgreement * agreement;
-  if (agreement >= 0.7) reasons.positive.push('The valuation models are closely aligned.');
-  else reasons.caution.push('Model estimates are meaningfully dispersed.');
+  const stability = volatilityStability(historicalVolatility);
+  score += weights.volatilityStability * (stability ?? 0);
+  if (stability === null) reasons.caution.push('Too little price history is available to judge whether volatility is stable.');
+  else if (stability >= 0.7) reasons.positive.push('Realized volatility is consistent across the lookback periods.');
+  else reasons.caution.push('Realized volatility differs meaningfully between lookback periods.');
   const liquidityPoints = { 'Very High': 1, High: 0.85, Moderate: 0.6, Low: 0.3, 'Very Low': 0 }[liquidity.classification] ?? 0;
   score += weights.liquidity * liquidityPoints;
   if (liquidityPoints >= 0.85) reasons.positive.push('Quote liquidity is strong.');
@@ -24,6 +33,8 @@ export function calculateConfidence({ consensus, liquidity, option, historicalVo
   const timeFactor = days >= 14 && days <= 180 ? 1 : days > 0 ? 0.5 : 0;
   score += weights.timeToExpiry * timeFactor;
   if (days < 7) reasons.caution.push('Very short time to expiration increases sensitivity to small input changes.');
-  if (eventRisk) { score += 0; reasons.caution.push(eventRisk); } else score += weights.eventRisk;
+  if (eventRiskStatus === 'after-expiry') score += weights.eventRisk;
+  else if (eventRiskStatus === 'before-expiry') reasons.caution.push(eventRisk ?? 'Earnings are scheduled before this option expires.');
+  else reasons.caution.push('The next earnings date is unknown, so event risk cannot be ruled out.');
   return { score: Math.round(Math.max(0, Math.min(100, score))), ...reasons };
 }

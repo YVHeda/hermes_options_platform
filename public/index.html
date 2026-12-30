@@ -27,17 +27,17 @@
             <input id="ticker" name="ticker" autocomplete="off" maxlength="15" placeholder="Ticker, e.g. AAPL" aria-label="Ticker symbol" />
             <button type="submit">Load chain <span>→</span></button>
           </form>
-          <p class="microcopy">Live quotes are fetched on request. Missing data is shown as unavailable—not estimated.</p>
+          <p class="microcopy">Delayed quotes are fetched on request. Missing data is shown as unavailable, not estimated.</p>
         </div>
       </section>
 
-      <div id="notice" class="notice info">Enter a ticker to load its latest listed option chain. Values shown after selection are model estimates, not recommendations.</div>
+      <div id="notice" class="notice info">Enter a ticker to load its delayed listed option chain. Values shown after selection are model estimates, not recommendations.</div>
 
       <section class="market-strip disabled-until-data" id="market-strip">
         <div class="instrument"><span class="label">UNDERLYING</span><strong id="underlying-symbol">—</strong><span id="company-name">No security loaded</span></div>
-        <div><span class="label">LAST PRICE</span><strong id="underlying-price">—</strong></div>
+        <div><span class="label">DELAYED PRICE</span><strong id="underlying-price">—</strong></div>
         <div><span class="label">EXPIRATION</span><select id="expiration-select" disabled aria-label="Option expiration"><option>Load a ticker first</option></select></div>
-        <div><span class="label">CHAIN DATA</span><strong id="chain-timestamp">—</strong><span id="chain-source">—</span></div>
+        <div><span class="label">DELAYED QUOTES AS OF</span><strong id="chain-timestamp">—</strong><span id="chain-time-note"></span><span id="chain-source">—</span></div>
       </section>
 
       <section class="workspace">
@@ -54,12 +54,12 @@
           <div class="table-wrap">
             <table id="chain-table">
               <thead><tr>
-                <th data-sort="strike">Strike</th><th data-sort="bid">Bid</th><th data-sort="ask">Ask</th><th data-sort="mid">Mid</th><th data-sort="last">Last</th><th data-sort="volume">Vol.</th><th data-sort="openInterest">OI</th><th data-sort="impliedVolatility">IV</th><th data-sort="delta">Δ</th><th>Quote</th>
+                <th data-sort="strike">Strike</th><th data-sort="bid">Bid</th><th data-sort="ask">Ask</th><th data-sort="mid">Mid</th><th data-sort="last">Last</th><th data-sort="volume">Vol.</th><th data-sort="openInterest">OI</th><th data-sort="impliedVolatility">IV</th><th data-sort="delta">Δ</th><th>Last traded</th>
               </tr></thead>
               <tbody><tr class="empty-row"><td colspan="10">Load a ticker to view available contracts.</td></tr></tbody>
             </table>
           </div>
-          <footer class="chain-foot"><span>Click a contract to evaluate it. The table displays provider quotes; the analysis below is calculated on the server.</span><span id="chain-count">0 contracts</span></footer>
+          <footer class="chain-foot"><span>Click a contract to evaluate it. The table displays delayed provider quotes and an approximate delta; the analysis below is calculated on the server.</span><span id="chain-count">0 contracts</span></footer>
         </section>
 
         <aside class="selection-card panel" id="selection-card">
@@ -81,16 +81,17 @@
             <p id="classification-copy">—</p>
           </div>
           <div class="hero-number"><span class="label">MARKET PRICE</span><strong id="market-price">—</strong><span id="price-method">—</span></div>
-          <div class="hero-number"><span class="label">CONSENSUS ESTIMATED VALUE</span><strong id="fair-value">—</strong><span id="model-range">—</span></div>
+          <div class="hero-number"><span class="label">ESTIMATED FAIR VALUE</span><strong id="fair-value">—</strong><span id="model-range">—</span></div>
           <div class="hero-number emphasis"><span class="label">ESTIMATED DIFFERENCE</span><strong id="mispricing">—</strong><span id="mispricing-amount">—</span></div>
-          <div class="confidence-block"><span class="label">ESTIMATE CONFIDENCE</span><strong><span id="confidence-score">—</span><small>/100</small></strong><div class="meter"><i id="confidence-meter"></i></div><span id="confidence-note">Data quality, liquidity & model agreement</span></div>
+          <div class="confidence-block"><span class="label">ESTIMATE CONFIDENCE</span><strong><span id="confidence-score">—</span><small>/100</small></strong><div class="meter"><i id="confidence-meter"></i></div><span id="confidence-note">Data quality, liquidity & volatility stability</span></div>
         </section>
 
         <section class="analysis-grid">
           <article class="panel model-card">
-            <div class="panel-head"><div><p class="eyebrow">MODEL COMPARISON</p><h2>Estimated values</h2></div><span class="pill blue">Two independent models</span></div>
+            <div class="panel-head"><div><p class="eyebrow">MODEL COMPARISON</p><h2>Estimated values</h2></div><span class="pill blue">Same inputs, two methods</span></div>
             <div id="model-list" class="model-list"></div>
-            <p class="panel-foot">Black–Scholes assumes European exercise. The CRR tree permits American exercise; neither is a guarantee of executable value.</p>
+            <p id="model-foot" class="panel-foot"></p>
+            <p class="panel-foot">Black–Scholes assumes European exercise. The CRR tree permits American exercise for American-style contracts; neither is a guarantee of executable value.</p>
           </article>
           <article class="panel liquidity-card">
             <div class="panel-head"><div><p class="eyebrow">QUOTE QUALITY</p><h2>Liquidity & activity</h2></div><span id="liquidity-pill" class="pill neutral">—</span></div>
@@ -100,7 +101,7 @@
           <article class="panel volatility-card">
             <div class="panel-head"><div><p class="eyebrow">VOLATILITY CONTEXT</p><h2>Implied vs. realized</h2></div><span id="iv-premium" class="pill neutral">—</span></div>
             <div id="volatility-grid" class="vol-grid"></div>
-            <p class="panel-foot">Realized volatility uses daily closes and annualizes observed variation. IV is the chain-provided input used by both models.</p>
+            <p class="panel-foot">Realized volatility uses daily closes and annualizes observed variation. Fair value uses realized volatility. The option's own IV is used only for Greeks, probability, and scenarios.</p>
           </article>
         </section>
 
@@ -111,16 +112,16 @@
           </article>
           <article class="panel payoff-card">
             <div class="panel-head"><div><p class="eyebrow">EXPIRY PAYOFF</p><h2>Risk & break-even</h2></div><span id="probability-itm" class="pill neutral">— ITM probability</span></div>
-            <div class="payoff-layout"><svg id="payoff-chart" viewBox="0 0 540 230" role="img" aria-label="Option payoff at expiration"></svg><div id="probability-grid" class="prob-grid"></div></div>
+            <div class="payoff-layout"><svg id="payoff-chart" viewBox="0 0 540 230" role="img" aria-label="Option payoff at expiration"></svg><p id="payoff-message" class="empty-copy payoff-message hidden">No payoff chart: this contract has no usable market price, so the cost, break-even, and maximum loss are unknown.</p><div id="probability-grid" class="prob-grid"></div></div>
           </article>
         </section>
 
         <section class="scenario-section panel">
-          <div class="panel-head"><div><p class="eyebrow">WHAT-IF ANALYSIS</p><h2>Test your assumptions</h2></div><span class="pill neutral">Black–Scholes scenario</span></div>
+          <div class="panel-head"><div><p class="eyebrow">WHAT-IF ANALYSIS</p><h2>Test your assumptions</h2></div><span id="scenario-model" class="pill neutral">—</span></div>
           <div class="scenario-controls">
             <label>Underlying move <output id="spot-change-output">0%</output><input id="spot-change" type="range" min="-20" max="20" value="0" step="1" /></label>
             <label>Volatility change <output id="vol-change-output">0 pts</output><input id="vol-change" type="range" min="-20" max="20" value="0" step="1" /></label>
-            <label>Days remaining <output id="days-output">—</output><input id="days-slider" type="range" min="1" max="365" value="30" step="1" /></label>
+            <label>Time remaining <output id="days-output">—</output><input id="days-slider" type="range" min="0" max="365" value="365" step="1" /></label>
           </div>
           <div id="live-scenario" class="scenario-result"></div>
           <div class="scenario-table-wrap"><table><thead><tr><th>Framework</th><th>Underlying</th><th>Volatility</th><th>Time</th><th>Model value</th><th>Potential P/L vs market</th></tr></thead><tbody id="scenario-table"></tbody></table></div>

@@ -30,6 +30,19 @@ Node.js is a small program that lets your computer run this application. It is f
 
 Keep the PowerShell window open while you use the application. To stop the application later, click that window and press **Ctrl + C**.
 
+### Optional: change the address or port
+
+By default the application accepts connections only from your own computer (address `127.0.0.1`, port `3000`). Two settings change this. Enter them in the same PowerShell window before you start the application:
+
+```powershell
+$env:PORT = "3001"
+$env:HOST = "0.0.0.0"
+node src/server.js
+```
+
+- `PORT` is useful when port 3000 is already in use.
+- `HOST` set to `0.0.0.0` lets other devices on your network open the application. It has no password, so do this only on a network you trust. Leave `HOST` unset if you do not need it.
+
 ### If `node` is not recognized
 
 This means Node.js is not installed correctly or your computer needs to be restarted after installing it. Install the current LTS version from [nodejs.org](https://nodejs.org/), restart the computer if asked, and repeat the steps above.
@@ -46,11 +59,11 @@ You should see a final result showing that all tests passed.
 
 ## GitHub connection and saving your work
 
-This copy of the project is already connected to its GitHub home:
+This copy of the project is normally already connected to its GitHub home:
 
 [github.com/YVHeda/hermes_options_platform](https://github.com/YVHeda/hermes_options_platform)
 
-In plain language: the files on your computer are linked to that online repository. You do **not** need to run `git init` or add the GitHub address again.
+In plain language: the files on your computer are linked to that online repository. You do **not** need to run `git init` or add the GitHub address again. To save to a repository of your own instead, follow [Create a new GitHub connection](#create-a-new-github-connection-only-if-needed).
 
 ### Save your changes to GitHub
 
@@ -89,7 +102,7 @@ You can confirm the connection at any time with:
 git remote -v
 ```
 
-You should see the repository address `https://github.com/YVHeda/hermes_options_platform.git` twice: once for downloading and once for uploading.
+You should see the repository address `https://github.com/YVHeda/hermes_options_platform.git` twice: once for downloading and once for uploading. If you connected the project to your own repository, you should see that address instead.
 
 ### If Git asks who you are
 
@@ -131,22 +144,51 @@ Git is the tool that transfers project files to GitHub.
 
 ### 4. Upload the project
 
-Open PowerShell in the project folder using the same method described in **Run the application**, then enter these commands one at a time:
-
-```powershell
-git init
-git add .
-git commit -m "Initial version of options research platform"
-git branch -M main
-git remote add origin YOUR-GITHUB-REPOSITORY-ADDRESS
-git push -u origin main
-```
-
-Replace `YOUR-GITHUB-REPOSITORY-ADDRESS` with the address shown by GitHub after you created the repository. It will look similar to:
+Open PowerShell in the project folder using the same method described in **Run the application**, then follow these steps. In the commands, replace `YOUR-GITHUB-REPOSITORY-ADDRESS` with the address shown by GitHub after you created the repository. It will look similar to:
 
 ```text
 https://github.com/your-name/options-research-platform.git
 ```
+
+**First, check whether this copy is already connected to a repository:**
+
+```powershell
+git remote -v
+```
+
+**Then run the one command that matches what you see:**
+
+- **Lines starting with `origin`:** the copy is already connected, usually to the original project. Point it to your new repository:
+
+  ```powershell
+  git remote set-url origin YOUR-GITHUB-REPOSITORY-ADDRESS
+  ```
+
+- **Nothing at all:** the copy has no connection yet. Add one:
+
+  ```powershell
+  git remote add origin YOUR-GITHUB-REPOSITORY-ADDRESS
+  ```
+
+- **A message containing `not a git repository`:** set up Git in this folder first, then add the connection:
+
+  ```powershell
+  git init
+  git remote add origin YOUR-GITHUB-REPOSITORY-ADDRESS
+  ```
+
+**Run `git remote -v` again and check that both lines show your own repository address.** Do not continue if they show a different address, because the next commands upload to the address shown.
+
+**Finally, upload the project, one command at a time:**
+
+```powershell
+git add .
+git commit -m "Initial version of options research platform"
+git branch -M main
+git push -u origin main
+```
+
+If Git says there is nothing to commit, continue with the next command.
 
 The first time you use `git push`, GitHub may ask you to sign in through a browser. Complete that sign-in, then return to PowerShell. Refresh your GitHub repository page when the upload finishes; your files should be listed there.
 
@@ -171,12 +213,13 @@ The application uses Cboe's delayed public option feed for chain quotes and IV, 
 ## What is implemented
 
 - Replaceable market-data provider contract, normalization, provenance, and short-lived cache
-- Live option-chain lookup and underlying quote
+- Delayed option-chain lookup and underlying quote, shown with the provider's own quote time
 - Black–Scholes–Merton price and Greeks (European-style)
 - CRR binomial tree price with American exercise support
+- Fair value from the model that matches the contract's exercise style: the tree for American contracts, Black–Scholes for European (cash-settled index) contracts
 - 20/30/60/90-day realized-volatility calculation from daily history
-- Model consensus, configurable mispricing classification, liquidity assessment, confidence score, and plain-English cautions
-- Probability/expiry payoff metrics and scenario repricing
+- Configurable mispricing classification, liquidity assessment, confidence score, and plain-English cautions
+- Probability/expiry payoff metrics and scenario repricing over the contract's remaining time
 - Basic company fundamentals and event-risk flag where provider data is available
 - A single-page research dashboard with chain filtering/sorting and scenario controls
 
@@ -184,7 +227,13 @@ The application uses Cboe's delayed public option feed for chain quotes and IV, 
 
 - The default risk-free rate (4.25%) is a centrally configured, visible assumption—not a live Treasury feed. Replace it with a rate provider before relying on production output.
 - Cboe delayed quotes, Yahoo chart data, and Nasdaq public summaries may be unavailable, delayed, or rate-limited. Quotes should be independently verified before trading.
-- Black–Scholes is European; the tree uses American exercise but both share volatility, dividend, and rate assumptions.
+- Fair value uses realized volatility from daily closes (90 days, or 60, 30, or 20 when less history is available), not the option's own implied volatility. Pricing an option with its own implied volatility would only repeat the market price. The implied volatility is used for Greeks, probability, and scenarios.
+- Realized volatility describes the past. A difference between fair value and market price often means only that the market expects a different volatility.
+- Black–Scholes is European; the tree uses American exercise for American-style contracts. Both share the same volatility, dividend, and rate assumptions, so agreement between them is not independent confirmation.
+- When there is no realized volatility, fair value is unavailable. When there is no usable market price, the comparison, break-even, and maximum loss are unavailable. A last trade is used as the market price only when there is no usable midpoint and the trade is recent and consistent with the current quote.
+- Time to expiry runs to 4:00 pm New York time on the expiration date. Contracts that stop trading earlier, such as some morning-settled index options, are not treated separately.
+- Adjusted (non-standard) contracts are left out of the chain.
+- An unknown dividend yield is treated as 0% and flagged. An unknown earnings date lowers the confidence score.
 - Fundamental and event coverage are provider-dependent. Missing fields stay visibly missing.
 - This is not investment advice and model-implied value does not guarantee returns.
 
