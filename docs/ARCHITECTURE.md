@@ -17,7 +17,7 @@ Provider -> normalization/cache -> domain inputs -> valuation + analytics -> dec
 | Analytics | `src/analytics/` | Historical volatility, liquidity, probability/payoff, scenarios |
 | Decision | `src/decision/` | Headline estimate and model range, configurable classification, explainable confidence |
 | Application | `src/services/analysis-service.js` | Orchestrates calculations without UI coupling |
-| Presentation | `public/` | Fetches API results and renders them. The approximate table delta and the what-if sliders use small browser copies of the pricing models; all other values come from the server |
+| Presentation | `public/` | Fetches API results and renders them. `app.js` holds state, loading, and events; `render.js` draws the analysis; `format.js` formats values; `pricing.js` holds the browser pricing copies; `fonts/` holds the self-hosted typeface and its license. The approximate table delta and the what-if sliders use small browser copies of the pricing models; all other values come from the server |
 
 ## Data quality
 
@@ -58,4 +58,4 @@ The score is an explainable weighted total configured in `config.confidence`. It
 
 ## Test and validation notes
 
-`npm test` uses Node's built-in test runner. Tests cover canonical Black–Scholes call and put values, put-call parity, binomial convergence, zero-time/zero-volatility behavior, deterministic volatility, classification thresholds, confidence bounds, scenario repricing, expiration time, market-price selection, provider normalization, and server routes. Provider tests use stubbed responses; they do not contact the live sources.
+`npm test` uses Node's built-in test runner. Tests cover canonical Black–Scholes call and put values, put-call parity, binomial convergence, zero-time/zero-volatility behavior, deterministic volatility, classification thresholds, confidence bounds, scenario repricing, expiration time, market-price selection, provider normalization, and server routes. `test/browser-pricing.test.js` checks that the browser pricing copies match the server models. Provider tests use stubbed responses; they do not contact the live sources.
