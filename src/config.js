@@ -6,6 +6,7 @@ export const config = Object.freeze({
     binomialSteps: 300,
     dayCountBasis: 365,
   },
+  marketPrice: { maxLastTradeAgeDays: 4 },
   mispricing: {
     undervaluedThreshold: 0.08,
     overvaluedThreshold: -0.08,
@@ -17,7 +18,7 @@ export const config = Object.freeze({
     low: { maxSpreadPct: 0.30, minVolume: 1, minOpenInterest: 1 },
   },
   confidence: {
-    modelAgreement: 25,
+    volatilityStability: 25,
     liquidity: 25,
     dataCompleteness: 20,
     volatilityEvidence: 15,

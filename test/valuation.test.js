@@ -29,3 +29,14 @@ test('near-expiration and zero-volatility values return intrinsic value', () => 
   assert.equal(BlackScholesModel.price({ ...call, spot: 120, time: 0, volatility: 0 }), 20);
   assert.equal(BlackScholesModel.price({ ...call, spot: 80, type: 'put', time: 0, volatility: 0 }), 20);
 });
+
+test('binomial tree handles very low volatility without failing', () => {
+  for (const volatility of [0.002, 0.0001]) {
+    for (const time of [1, 3]) {
+      const input = { ...call, volatility, time };
+      const expected = 100 - 100 * Math.exp(-0.05 * time);
+      assert.ok(Math.abs(BinomialTreeModel.price(input) - expected) < 0.01);
+      assert.equal(BinomialTreeModel.price({ ...input, strike: 120, type: 'put' }), 20);
+    }
+  }
+});
